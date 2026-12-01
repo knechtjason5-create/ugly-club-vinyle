@@ -15,10 +15,16 @@
   #bar.hide { opacity:0; pointer-events:none; }
   #bar button { font:inherit; font-weight:700; background:#2e6fb5; color:#fff; border:none; border-radius:8px; padding:8px 12px; cursor:pointer; }
   #bar span { opacity:.8; }
+  #qr { position:fixed; right:2.2vh; bottom:2.2vh; background:#fff; border-radius:1.6vh; padding:1.4vh 1.4vh 1vh;
+    display:flex; flex-direction:column; align-items:center; gap:.6vh; box-shadow:0 0 3vh rgba(46,111,181,.55); }
+  #qr img { width:17vh; height:17vh; display:block; image-rendering:pixelated; }
+  #qr b { font-family:"Archivo Black", Arial, sans-serif; font-size:2.1vh; color:#111; letter-spacing:.02em; }
+  #qr small { font-weight:700; font-size:1.4vh; color:#2e6fb5; }
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
+<div id="qr"><img src="qr.png" alt="QR code pour signer le vinyle"><b>SIGNE LE VINYLE</b><small>Scanne et dessine</small></div>
 <div id="bar">
   <button id="fs">Plein écran</button>
   <button id="slower">− lent</button>
@@ -35,6 +41,7 @@
     secondsPerTurn: +params.get("tour") || 24,
     showNames: params.get("noms") !== "0",
   });
+  if (params.get("qr") === "0") document.getElementById("qr").style.display = "none";
   const info = document.getElementById("info");
   const bar = document.getElementById("bar");
 
