@@ -103,7 +103,12 @@
     </nav>
     <span class="grow"></span>
     <div class="ai">
-      <div class="seg" role="group" aria-label="Mode d'acceptation">
+      <div class="seg" id="segDisplay" role="group" aria-label="Affichage de la projection">
+        <span class="seg-label">Affichage</span>
+        <button type="button" data-display="vinyle" class="on">Vinyle seul</button>
+        <button type="button" data-display="salle">Salle Supersonic</button>
+      </div>
+      <div class="seg" id="segAccept" role="group" aria-label="Mode d'acceptation">
         <span class="seg-label">Acceptation</span>
         <button type="button" data-mode="off" class="on">Manuelle</button>
         <button type="button" data-mode="on">Automatique</button>
@@ -284,7 +289,7 @@
     document.getElementById("listView").style.display = isVinyl ? "none" : "block";
     document.getElementById("vinylView").style.display = isVinyl ? "block" : "none";
     if (isVinyl) {
-      if (!vinyl) vinyl = new VinylRenderer(document.getElementById("cv"), { background: "#000" });
+      if (!vinyl) { vinyl = new VinylRenderer(document.getElementById("cv"), { background: "#000" }); showDisplay(); }
       vinyl.resize();
     }
     render();
@@ -300,7 +305,24 @@
   };
 
   let autoMode = false;
-  const segBtns = document.querySelectorAll(".seg button");
+  const segBtns = document.querySelectorAll("#segAccept button");
+  const dispBtns = document.querySelectorAll("#segDisplay button");
+  const salleImg = new Image();
+  salleImg.src = "salle-supersonic.jpg";
+  const SALLE = { img: salleImg, cx: 1245, cy: 408, r: 214 };
+  let displayMode = "vinyle";
+  function showDisplay() {
+    dispBtns.forEach((b) => b.classList.toggle("on", b.dataset.display === displayMode));
+    if (vinyl) vinyl.setScene(displayMode === "salle" ? SALLE : null);
+  }
+  dispBtns.forEach((b) => b.onclick = async () => {
+    const want = b.dataset.display;
+    if (want === displayMode) return;
+    try {
+      await rpc("vinyl_mod_set_setting", { p_key: "display_mode", p_value: want });
+      displayMode = want; showDisplay();
+    } catch (e) { alert("Réglage impossible : " + (e.message || e)); }
+  });
   function showMode() {
     segBtns.forEach((b) => b.classList.toggle("on", (b.dataset.mode === "on") === autoMode));
     document.getElementById("autoNote").style.display = autoMode ? "block" : "none";
@@ -311,6 +333,9 @@
       const v = Object.fromEntries(data.map((r) => [r.key, r.value]));
       autoMode = v.auto_approve === "on";
       showMode();
+      if ((v.display_mode === "salle" || v.display_mode === "vinyle") && v.display_mode !== displayMode) {
+        displayMode = v.display_mode; showDisplay();
+      }
     } catch (e) { console.error(e); }
   }
   segBtns.forEach((b) => b.onclick = async () => {

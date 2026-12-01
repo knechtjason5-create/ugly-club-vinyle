@@ -62,6 +62,7 @@
       this.angle = 0;
       this.order = [];          // ids dans l'ordre d'arrivée
       this.items = new Map();   // id -> {img, glow, name, index, born, baked}
+      this.scene = null;        // décor (photo de salle) : {img, cx, cy, r} en pixels de la photo
       this.composite = document.createElement("canvas");
       this.compSize = 0;
       this.needsRebuild = true;
@@ -73,12 +74,34 @@
       requestAnimationFrame((t) => this.frame(t));
     }
 
+    // Active ou retire le décor « salle » : le vinyle prend la place de celui de la photo.
+    setScene(scene) {
+      this.scene = scene || null;
+      if (this.scene && !this.scene.img.complete) this.scene.img.addEventListener("load", () => this.resize(), { once: true });
+      this.resize();
+      this.needsRebuild = true;
+    }
+
     resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = this.canvas.getBoundingClientRect();
       this.canvas.width = Math.max(1, Math.round(rect.width * dpr));
       this.canvas.height = Math.max(1, Math.round(rect.height * dpr));
-      this.R = Math.min(this.canvas.width, this.canvas.height) * 0.48;
+      const W = this.canvas.width, H = this.canvas.height;
+      const sc = this.scene;
+      if (sc && sc.img.naturalWidth) {
+        // photo en « cover » : remplit l'écran sans déformation
+        const iw = sc.img.naturalWidth, ih = sc.img.naturalHeight;
+        const k = Math.max(W / iw, H / ih);
+        this.bg = { x: (W - iw * k) / 2, y: (H - ih * k) / 2, w: iw * k, h: ih * k };
+        this.cx = this.bg.x + sc.cx * k;
+        this.cy = this.bg.y + sc.cy * k;
+        this.R = sc.r * k;
+      } else {
+        this.bg = null;
+        this.cx = W / 2; this.cy = H / 2;
+        this.R = Math.min(W, H) * 0.48;
+      }
       const size = Math.min(2400, Math.round(this.R * 2));
       if (size !== this.compSize) { this.compSize = size; this.needsRebuild = true; }
     }
@@ -132,7 +155,7 @@
       g.scale(scale, scale);
       g.globalAlpha = alpha;
       g.drawImage(it.glow, -size / 2 - pad, -size / 2 - pad, size + pad * 2, size + pad * 2);
-      if (this.showNames && it.name) {
+      if (this.showNames && !this.scene && it.name) {
         g.font = `800 ${Math.max(8, NAME_H * R)}px "Archivo", Arial, sans-serif`;
         g.textAlign = "center"; g.textBaseline = "top";
         g.shadowColor = "rgba(140,255,255,0.95)"; g.shadowBlur = size * 0.08;
@@ -198,7 +221,16 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = this.background;
       ctx.fillRect(0, 0, W, H);
-      ctx.translate(W / 2, H / 2);
+      if (this.scene && this.bg) {
+        ctx.drawImage(this.scene.img, this.bg.x, this.bg.y, this.bg.w, this.bg.h);
+        // légère ombre portée sur le mur
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = R * 0.12; ctx.shadowOffsetY = R * 0.04;
+        ctx.fillStyle = "#0a2a52";
+        ctx.beginPath(); ctx.arc(this.cx, this.cy, R * 0.995, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+      ctx.translate(this.cx, this.cy);
       ctx.rotate(this.angle);
       ctx.drawImage(this.composite, -R, -R, R * 2, R * 2);
       for (const [it, age] of appearing) {

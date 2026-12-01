@@ -65,7 +65,26 @@
   const info = document.getElementById("info");
   const bar = document.getElementById("bar");
 
+  // Décor « Salle Supersonic » : le vinyle prend la place de celui de la photo.
+  // Coordonnées du vinyle dans salle-supersonic.jpg (2342 × 1330 px).
+  const salleImg = new Image();
+  salleImg.src = "salle-supersonic.jpg";
+  const SALLE = { img: salleImg, cx: 1245, cy: 408, r: 214 };
+  const forced = params.get("mode"); // ?mode=salle ou ?mode=vinyle pour forcer
+  let mode = null;
+  function applyMode(m) {
+    if (m === mode) return;
+    mode = m;
+    vinyl.setScene(m === "salle" ? SALLE : null);
+  }
+  async function refreshMode() {
+    if (forced === "salle" || forced === "vinyle") return applyMode(forced);
+    const { data, error } = await window.uglyDb.rpc("vinyl_display_mode");
+    if (!error && (data === "salle" || data === "vinyle")) applyMode(data);
+  }
+
   async function refresh() {
+    refreshMode();
     const { data, error } = await window.uglyDb
       .from("vinyl_signatures").select("id,name,created_at")
       .eq("status", "approved").order("created_at", { ascending: true }).limit(400);
