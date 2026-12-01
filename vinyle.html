@@ -2,28 +2,48 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vinyle">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest-vinyle.json">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>UGLY CLUB · Vinyle (projection)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700&family=Archivo+Black&display=swap" rel="stylesheet">
 <style>
   html, body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none; font-family:"Archivo", Arial, sans-serif; }
-  canvas { display:block; width:100vw; height:100vh; }
+  canvas { display:block; width:100vw; height:100vh; height:100dvh; }
   #bar { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); display:flex; gap:10px; align-items:center;
     background:rgba(20,20,24,.85); color:#fff; padding:10px 14px; border-radius:12px; font-size:14px; cursor:default; transition:opacity .4s; }
   #bar.hide { opacity:0; pointer-events:none; }
   #bar button { font:inherit; font-weight:700; background:#2e6fb5; color:#fff; border:none; border-radius:8px; padding:8px 12px; cursor:pointer; }
-  #bar span { opacity:.8; }
-  #qr { position:fixed; right:2.2vh; bottom:2.2vh; background:#fff; border-radius:1.6vh; padding:1.4vh 1.4vh 1vh;
-    display:flex; flex-direction:column; align-items:center; gap:.6vh; box-shadow:0 0 3vh rgba(46,111,181,.55); }
-  #qr img { width:17vh; height:17vh; display:block; image-rendering:pixelated; }
-  #qr b { font-family:"Archivo Black", Arial, sans-serif; font-size:2.1vh; color:#111; letter-spacing:.02em; }
-  #qr small { font-weight:700; font-size:1.4vh; color:#2e6fb5; }
+  #bar span { opacity:.8; white-space:nowrap; }
+  #bar button { white-space:nowrap; }
+  /* écran vertical (téléphone) : barre en haut, pour ne pas chevaucher le QR code */
+  @media (orientation: portrait) {
+    #bar { top:calc(14px + env(safe-area-inset-top)); bottom:auto; flex-wrap:wrap; justify-content:center; width:max-content; max-width:92vw; }
+  }
+  #tip { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(86vw,420px); background:#fff; color:#3a3637;
+    border-radius:14px; padding:20px 22px; font-size:16px; line-height:1.4; display:none; z-index:10; cursor:default; }
+  #tip b { font-family:"Archivo Black", Arial, sans-serif; font-size:19px; display:block; margin-bottom:8px; }
+  #tip ol { margin:8px 0 14px; padding-left:20px; }
+  #tip button { width:100%; font:inherit; font-weight:800; background:#2e6fb5; color:#fff; border:none; border-radius:10px; padding:12px; cursor:pointer; }
+  #qr { position:fixed; right:calc(2.2vmin + env(safe-area-inset-right)); bottom:calc(2.2vmin + env(safe-area-inset-bottom)); background:#fff; border-radius:1.6vmin; padding:1.4vmin 1.4vmin 1vmin;
+    display:flex; flex-direction:column; align-items:center; gap:.6vmin; box-shadow:0 0 3vmin rgba(46,111,181,.55); }
+  #qr img { width:17vmin; height:17vmin; display:block; image-rendering:pixelated; }
+  #qr b { font-family:"Archivo Black", Arial, sans-serif; font-size:2.1vmin; white-space:nowrap; color:#111; letter-spacing:.02em; }
+  #qr small { font-weight:700; font-size:1.4vmin; white-space:nowrap; color:#2e6fb5; }
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
+<div id="tip"><b>Plein écran sur iPhone</b>L'iPhone n'autorise pas le plein écran pour une page web. Pour l'avoir quand même :
+  <ol><li>Appuie sur le bouton <strong>Partager</strong> (carré avec une flèche).</li><li>Choisis <strong>Sur l'écran d'accueil</strong>, puis <strong>Ajouter</strong>.</li><li>Ouvre le vinyle depuis la nouvelle icône : il s'affiche sans barres.</li></ol>
+  <button id="tipOk">Compris</button></div>
 <div id="qr"><img src="qr.png" alt="QR code pour signer le vinyle"><b>SIGNE LE VINYLE</b><small>Scanne et dessine</small></div>
 <div id="bar">
   <button id="fs">Plein écran</button>
@@ -67,10 +87,18 @@
     .on("postgres_changes", { event: "*", schema: "public", table: "vinyl_signatures" }, () => refresh())
     .subscribe();
 
-  document.getElementById("fs").onclick = () => {
-    const el = document.documentElement;
-    (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  const standalone = window.navigator.standalone === true || matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches;
+  const el = document.documentElement;
+  const canFs = !!(el.requestFullscreen || el.webkitRequestFullscreen);
+  const fsBtn = document.getElementById("fs");
+  if (standalone) fsBtn.style.display = "none"; // déjà ouvert depuis l'écran d'accueil, sans barres
+  fsBtn.onclick = async () => {
+    if (canFs) {
+      try { await (el.requestFullscreen || el.webkitRequestFullscreen).call(el); return; } catch (e) {}
+    }
+    document.getElementById("tip").style.display = "block";
   };
+  document.getElementById("tipOk").onclick = () => { document.getElementById("tip").style.display = "none"; };
   document.getElementById("slower").onclick = () => { vinyl.secondsPerTurn = Math.min(120, vinyl.secondsPerTurn * 1.4); };
   document.getElementById("faster").onclick = () => { vinyl.secondsPerTurn = Math.max(4, vinyl.secondsPerTurn / 1.4); };
 
