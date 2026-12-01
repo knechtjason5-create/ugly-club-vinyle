@@ -56,7 +56,7 @@
     constructor(canvas, opts = {}) {
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
-      this.secondsPerTurn = opts.secondsPerTurn || 24;
+      this.secondsPerTurn = opts.secondsPerTurn || 16;
       this.background = opts.background || "#000";
       this.showNames = opts.showNames !== false;
       this.angle = 0;

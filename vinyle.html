@@ -38,7 +38,7 @@
 (function () {
   const params = new URLSearchParams(location.search);
   const vinyl = new VinylRenderer(document.getElementById("cv"), {
-    secondsPerTurn: +params.get("tour") || 24,
+    secondsPerTurn: +params.get("tour") || 16,
     showNames: params.get("noms") !== "0",
   });
   if (params.get("qr") === "0") document.getElementById("qr").style.display = "none";
