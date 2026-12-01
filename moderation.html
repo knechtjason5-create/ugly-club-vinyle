@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>UGLY CLUB · Modération du vinyle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#cbccd1; --ink:#3a3637; --muted:#5a5657; --blue:#2e6fb5; --red:#b3261e; --green:#1e7d43; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font-family:"Archivo", Arial, sans-serif; }
+  .kicker { color:var(--blue); font-weight:800; letter-spacing:.08em; font-size:13px; text-transform:uppercase; }
+  h1 { font-family:"Archivo Black", Arial, sans-serif; font-size:30px; margin:2px 0 0; }
+  button { font:inherit; cursor:pointer; }
+
+  #login { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+  #login form { background:#fff; padding:28px; border-radius:14px; width:100%; max-width:360px; display:flex; flex-direction:column; gap:12px; }
+  #login input { font:inherit; font-size:18px; padding:12px; border-radius:10px; border:2px solid #b4b5bb; }
+  .primary { background:var(--blue); color:#fff; border:none; border-radius:10px; padding:12px 16px; font-weight:800; }
+  .err { color:var(--red); font-weight:700; font-size:14px; min-height:18px; margin:0; }
+
+  #app { display:none; }
+  header { background:#3a3637; color:#fff; padding:16px 24px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; position:sticky; top:0; z-index:5; }
+  header h1 { color:#fff; font-size:24px; }
+  header .kicker { color:#9dbbe0; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; }
+  nav button { background:transparent; color:#e6e6ea; border:2px solid #5a5657; border-radius:999px; padding:8px 14px; font-weight:800; font-size:14px; }
+  nav button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .badge { display:inline-block; min-width:22px; padding:1px 7px; margin-left:6px; border-radius:999px; background:#fff; color:#3a3637; font-size:12px; }
+  .grow { flex:1; }
+  header a { color:#fff; font-weight:800; font-size:14px; background:#2e6fb5; padding:9px 14px; border-radius:10px; text-decoration:none; }
+
+  .ai { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .sw { display:flex; align-items:center; gap:8px; color:#e6e6ea; font-weight:800; font-size:14px; cursor:pointer; user-select:none; }
+  .sw input { display:none; }
+  .sw .track { width:42px; height:24px; border-radius:12px; background:#5a5657; position:relative; transition:background .2s; flex:none; }
+  .sw .track::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:left .2s; }
+  .sw input:checked + .track { background:#1e7d43; }
+  .sw input:checked + .track::after { left:21px; }
+  .sw.off { opacity:.45; cursor:not-allowed; }
+  .sw em { font-style:normal; font-weight:600; }
+  .seg { display:flex; align-items:center; background:#2a2627; border-radius:10px; padding:3px; gap:2px; }
+  .seg-label { color:#9dbbe0; font-weight:800; font-size:12px; letter-spacing:.06em; text-transform:uppercase; padding:0 8px 0 6px; }
+  .seg button { background:transparent; color:#e6e6ea; border:none; border-radius:8px; padding:7px 12px; font-weight:800; font-size:14px; }
+  .seg button.on { background:#e6e6ea; color:#3a3637; }
+  .seg button[data-mode="on"].on { background:#1e7d43; color:#fff; }
+  .autonote { background:#1e7d43; color:#fff; border-radius:10px; padding:10px 14px; font-weight:700; margin-bottom:14px; display:none; }
+  .tag { display:inline-block; margin-top:6px; padding:3px 8px; border-radius:6px; font-size:12px; font-weight:800; }
+  .tag.ok { background:#e3f4ea; color:#1e7d43; }
+  .tag.blocked { background:#fde7e5; color:#b3261e; }
+  .tag.checking { background:#e8eefb; color:#2e6fb5; }
+  .tag.error { background:#fff3d6; color:#8a5a00; }
+  main { padding:20px 24px 60px; }
+  .bar { display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .bar p { margin:0; color:var(--muted); font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:14px; }
+  .card { background:#fff; border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .card .img { aspect-ratio:1; background:#0d3f7c url("vinyle-vierge.webp") 18% 30% / 260% no-repeat; display:flex; align-items:center; justify-content:center; }
+  .card .img img { width:100%; height:100%; object-fit:contain; }
+  .card .meta { padding:10px 12px 4px; }
+  .card .name { font-weight:800; font-size:16px; }
+  .card .time { color:var(--muted); font-size:12px; }
+  .card .acts { display:flex; gap:8px; padding:10px 12px 12px; }
+  .card .acts button { flex:1; border:none; border-radius:8px; padding:10px 8px; font-weight:800; font-size:14px; }
+  .ok { background:var(--green); color:#fff; }
+  .ko { background:#eee; color:var(--red); }
+  .empty { grid-column:1/-1; color:var(--muted); font-weight:600; padding:40px 0; text-align:center; }
+
+  #vinylView { display:none; }
+  .stage { background:#000; border-radius:14px; height:min(72vh, 820px); overflow:hidden; }
+  .stage canvas { width:100%; height:100%; display:block; }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form id="loginForm">
+    <div>
+      <div class="kicker">UGLY CLUB</div>
+      <h1>Modération</h1>
+    </div>
+    <label for="pin" style="font-weight:800">Code modérateur</label>
+    <input id="pin" type="password" autocomplete="current-password" required>
+    <p class="err" id="loginErr"></p>
+    <button class="primary" type="submit">Entrer</button>
+  </form>
+</div>
+
+<div id="app">
+  <header>
+    <div>
+      <div class="kicker">UGLY CLUB · Release party</div>
+      <h1>Modération du vinyle</h1>
+    </div>
+    <nav>
+      <button data-tab="pending" class="on">À valider<span class="badge" id="c-pending">0</span></button>
+      <button data-tab="approved">Sur le vinyle<span class="badge" id="c-approved">0</span></button>
+      <button data-tab="rejected">Refusés<span class="badge" id="c-rejected">0</span></button>
+      <button data-tab="vinyl">Vinyle</button>
+    </nav>
+    <span class="grow"></span>
+    <div class="ai">
+      <div class="seg" role="group" aria-label="Mode d'acceptation">
+        <span class="seg-label">Acceptation</span>
+        <button type="button" data-mode="off" class="on">Manuelle</button>
+        <button type="button" data-mode="on">Automatique</button>
+      </div>
+      <label class="sw off" title="Indisponible pour l'instant"><input type="checkbox" disabled><span class="track"></span>Vérification IA <em>· indisponible pour l'instant</em></label>
+    </div>
+    <a href="vinyle.html" target="_blank" rel="noopener">Ouvrir l'écran de projection</a>
+  </header>
+
+  <main>
+    <section id="listView">
+      <div class="autonote" id="autoNote">Mode automatique activé : les nouveaux dessins partent directement sur le vinyle. Retire un dessin depuis « Sur le vinyle » si besoin.</div>
+      <div class="bar">
+        <p id="listInfo"></p>
+        <span class="grow"></span>
+        <button class="primary" id="approveAll" style="display:none">Tout valider</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section id="vinylView">
+      <div class="bar">
+        <p id="vinylInfo"></p>
+        <span class="grow"></span>
+        <button class="primary" id="snap">Figer le vinyle (télécharger l'image)</button>
+      </div>
+      <div class="stage"><canvas id="cv"></canvas></div>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="api.js"></script>
+<script src="vinyl.js"></script>
+<script>
+(function () {
+  const db = window.uglyDb;
+  let pin = "";
+  try { pin = sessionStorage.getItem("ugly_pin") || ""; } catch (e) {}
+  let rows = [];
+  let tab = "pending";
+  let vinyl = null;
+
+  async function rpc(name, args) {
+    const { data, error } = await db.rpc(name, Object.assign({ p_pin: pin }, args || {}));
+    if (error) throw error;
+    return data;
+  }
+
+  async function tryLogin() {
+    try {
+      await rpc("vinyl_mod_list");
+      try { sessionStorage.setItem("ugly_pin", pin); } catch (e) {}
+      document.getElementById("login").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      start();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  document.getElementById("loginForm").onsubmit = async (e) => {
+    e.preventDefault();
+    pin = document.getElementById("pin").value.trim();
+    const ok = await tryLogin();
+    if (!ok) document.getElementById("loginErr").textContent = "Code incorrect.";
+  };
+
+  async function fetchDrawings(ids) {
+    const missing = ids.filter((id) => !window.uglyImages.has(id));
+    for (let i = 0; i < missing.length; i += 25) {
+      const data = await rpc("vinyl_mod_drawings", { p_ids: missing.slice(i, i + 25) });
+      (data || []).forEach((r) => window.loadDrawing(r.id, r.drawing));
+    }
+  }
+
+  async function refresh() {
+    try {
+      rows = await rpc("vinyl_mod_list") || [];
+      const counts = { pending: 0, approved: 0, rejected: 0 };
+      rows.forEach((r) => counts[r.status]++);
+      Object.keys(counts).forEach((k) => document.getElementById("c-" + k).textContent = counts[k]);
+      const needed = rows.filter((r) => r.status !== "rejected" || tab === "rejected").map((r) => r.id);
+      await fetchDrawings(needed);
+      render();
+    } catch (e) {
+      console.error(e);
+      document.getElementById("listInfo").textContent = "Connexion perdue, nouvel essai…";
+    }
+  }
+
+  function fmt(t) {
+    return new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function render() {
+    const approved = rows.filter((r) => r.status === "approved");
+    if (vinyl) {
+      vinyl.setSignatures(approved.filter((r) => window.uglyImages.has(r.id))
+        .map((r) => ({ id: r.id, name: r.name, img: window.uglyImages.get(r.id) })));
+      document.getElementById("vinylInfo").textContent = `${approved.length} signature${approved.length > 1 ? "s" : ""} sur le vinyle`;
+    }
+    if (tab === "vinyl") return;
+
+    const list = rows.filter((r) => r.status === tab);
+    if (tab === "pending") list.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    else list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+    document.getElementById("approveAll").style.display = tab === "pending" && list.length ? "inline-block" : "none";
+    document.getElementById("listInfo").textContent = {
+      pending: list.length ? "Les plus anciens en premier. Valide ce qui peut passer au mur." : "",
+      approved: "Ces dessins tournent sur le vinyle. Tu peux en retirer un à tout moment.",
+      rejected: "Dessins refusés (par toi ou par l'IA). Tu peux encore les remettre sur le vinyle.",
+    }[tab];
+
+    const grid = document.getElementById("grid");
+    grid.textContent = "";
+    if (!list.length) {
+      const d = document.createElement("div");
+      d.className = "empty";
+      d.textContent = { pending: "Rien à valider pour l'instant.", approved: "Aucun dessin sur le vinyle pour l'instant.", rejected: "Aucun dessin refusé." }[tab];
+      grid.appendChild(d);
+      return;
+    }
+    for (const r of list) {
+      const card = document.createElement("div"); card.className = "card";
+      const box = document.createElement("div"); box.className = "img";
+      const im = window.uglyImages.get(r.id);
+      if (im) { const img = document.createElement("img"); img.src = im.src; img.alt = "Dessin de " + (r.name || "un invité"); box.appendChild(img); }
+      const meta = document.createElement("div"); meta.className = "meta";
+      const n = document.createElement("div"); n.className = "name"; n.textContent = r.name || "(sans prénom)";
+      const t = document.createElement("div"); t.className = "time"; t.textContent = "Envoyé à " + fmt(r.created_at);
+      meta.append(n, t);
+      if (r.ai_status) {
+        const tag = document.createElement("div");
+        tag.className = "tag " + r.ai_status;
+        tag.textContent = {
+          ok: "IA : OK",
+          blocked: "Bloqué par l'IA : " + (r.ai_reason || ""),
+          checking: "IA : vérification…",
+          error: "IA : " + (r.ai_reason || "erreur") + " (à vérifier)",
+        }[r.ai_status] || "";
+        meta.appendChild(tag);
+      }
+      const acts = document.createElement("div"); acts.className = "acts";
+      if (tab !== "approved") acts.appendChild(btn("Valider", "ok", () => setStatus([r.id], "approved")));
+      if (tab !== "rejected") acts.appendChild(btn(tab === "approved" ? "Retirer" : "Refuser", "ko", () => setStatus([r.id], "rejected")));
+      card.append(box, meta, acts);
+      grid.appendChild(card);
+    }
+  }
+
+  function btn(label, cls, fn) {
+    const b = document.createElement("button"); b.className = cls; b.textContent = label;
+    b.onclick = async () => { b.disabled = true; await fn(); };
+    return b;
+  }
+
+  async function setStatus(ids, status) {
+    try {
+      await rpc("vinyl_mod_set_status", { p_ids: ids, p_status: status });
+      rows.forEach((r) => { if (ids.includes(r.id)) r.status = status; });
+      render();
+      refresh();
+    } catch (e) { alert("Action impossible : " + (e.message || e)); }
+  }
+
+  document.getElementById("approveAll").onclick = () => {
+    const ids = rows.filter((r) => r.status === "pending").map((r) => r.id);
+    if (ids.length && confirm(`Valider les ${ids.length} dessins en attente ?`)) setStatus(ids, "approved");
+  };
+
+  document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
+    document.querySelectorAll("nav button").forEach((x) => x.classList.remove("on"));
+    b.classList.add("on"); tab = b.dataset.tab;
+    const isVinyl = tab === "vinyl";
+    document.getElementById("listView").style.display = isVinyl ? "none" : "block";
+    document.getElementById("vinylView").style.display = isVinyl ? "block" : "none";
+    if (isVinyl) {
+      if (!vinyl) vinyl = new VinylRenderer(document.getElementById("cv"), { background: "#000" });
+      vinyl.resize();
+    }
+    render();
+    if (tab === "rejected") refresh();
+  });
+
+  document.getElementById("snap").onclick = () => {
+    if (!vinyl) return;
+    const a = document.createElement("a");
+    a.href = vinyl.snapshot();
+    a.download = "UGLY_CLUB_vinyle_signe.png";
+    a.click();
+  };
+
+  let autoMode = false;
+  const segBtns = document.querySelectorAll(".seg button");
+  function showMode() {
+    segBtns.forEach((b) => b.classList.toggle("on", (b.dataset.mode === "on") === autoMode));
+    document.getElementById("autoNote").style.display = autoMode ? "block" : "none";
+  }
+  async function loadSettings() {
+    try {
+      const data = await rpc("vinyl_mod_settings") || [];
+      const v = Object.fromEntries(data.map((r) => [r.key, r.value]));
+      autoMode = v.auto_approve === "on";
+      showMode();
+    } catch (e) { console.error(e); }
+  }
+  segBtns.forEach((b) => b.onclick = async () => {
+    const want = b.dataset.mode === "on";
+    if (want === autoMode) return;
+    if (want) {
+      const n = rows.filter((r) => r.status === "pending").length;
+      const msg = "Mode automatique : chaque nouveau dessin ira directement sur le vinyle, sans validation."
+        + (n ? `\nLes ${n} dessin${n > 1 ? "s" : ""} en attente y partiront aussi.` : "") + "\nTu pourras toujours retirer un dessin depuis « Sur le vinyle ». Continuer ?";
+      if (!confirm(msg)) return;
+    }
+    try {
+      await rpc("vinyl_mod_set_setting", { p_key: "auto_approve", p_value: want ? "on" : "off" });
+      autoMode = want; showMode(); refresh();
+    } catch (e) { alert("Réglage impossible : " + (e.message || e)); }
+  });
+
+  function start() {
+    loadSettings();
+    setInterval(loadSettings, 15000);
+    refresh();
+    setInterval(refresh, 3000);
+  }
+
+  if (pin) tryLogin();
+})();
+</script>
+</body>
+</html>

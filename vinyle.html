@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UGLY CLUB · Vinyle (projection)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none; font-family:"Archivo", Arial, sans-serif; }
+  canvas { display:block; width:100vw; height:100vh; }
+  #bar { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); display:flex; gap:10px; align-items:center;
+    background:rgba(20,20,24,.85); color:#fff; padding:10px 14px; border-radius:12px; font-size:14px; cursor:default; transition:opacity .4s; }
+  #bar.hide { opacity:0; pointer-events:none; }
+  #bar button { font:inherit; font-weight:700; background:#2e6fb5; color:#fff; border:none; border-radius:8px; padding:8px 12px; cursor:pointer; }
+  #bar span { opacity:.8; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar">
+  <button id="fs">Plein écran</button>
+  <button id="slower">− lent</button>
+  <button id="faster">+ rapide</button>
+  <span id="info">Chargement…</span>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="api.js"></script>
+<script src="vinyl.js"></script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const vinyl = new VinylRenderer(document.getElementById("cv"), {
+    secondsPerTurn: +params.get("tour") || 24,
+    showNames: params.get("noms") !== "0",
+  });
+  const info = document.getElementById("info");
+  const bar = document.getElementById("bar");
+
+  async function refresh() {
+    const { data, error } = await window.uglyDb
+      .from("vinyl_signatures").select("id,name,created_at")
+      .eq("status", "approved").order("created_at", { ascending: true }).limit(400);
+    if (error) { info.textContent = "Connexion perdue, nouvel essai…"; return; }
+    const missing = data.filter((s) => !window.uglyImages.has(s.id)).map((s) => s.id);
+    for (let i = 0; i < missing.length; i += 25) {
+      const chunk = missing.slice(i, i + 25);
+      const res = await window.uglyDb.from("vinyl_signatures").select("id,drawing").in("id", chunk);
+      if (!res.error) res.data.forEach((r) => window.loadDrawing(r.id, r.drawing));
+    }
+    vinyl.setSignatures(data.filter((s) => window.uglyImages.has(s.id))
+      .map((s) => ({ id: s.id, name: s.name, img: window.uglyImages.get(s.id) })));
+    info.textContent = `${data.length} signature${data.length > 1 ? "s" : ""} sur le vinyle`;
+  }
+
+  refresh();
+  setInterval(refresh, 3000);
+  window.uglyDb.channel("vinyle")
+    .on("postgres_changes", { event: "*", schema: "public", table: "vinyl_signatures" }, () => refresh())
+    .subscribe();
+
+  document.getElementById("fs").onclick = () => {
+    const el = document.documentElement;
+    (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  };
+  document.getElementById("slower").onclick = () => { vinyl.secondsPerTurn = Math.min(120, vinyl.secondsPerTurn * 1.4); };
+  document.getElementById("faster").onclick = () => { vinyl.secondsPerTurn = Math.max(4, vinyl.secondsPerTurn / 1.4); };
+
+  let t;
+  function wake() { bar.classList.remove("hide"); document.body.style.cursor = "default"; clearTimeout(t);
+    t = setTimeout(() => { bar.classList.add("hide"); document.body.style.cursor = "none"; }, 3000); }
+  window.addEventListener("mousemove", wake); window.addEventListener("touchstart", wake); wake();
+})();
+</script>
+</body>
+</html>

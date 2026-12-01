@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>UGLY CLUB · Signe le vinyle</title>
+<meta name="theme-color" content="#cbccd1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#cbccd1; --ink:#3a3637; --muted:#5a5657; --blue:#2e6fb5; --dark:#141a24; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font-family:"Archivo", Arial, sans-serif; }
+  body { min-height:100svh; display:flex; flex-direction:column; align-items:center; padding:18px 16px 28px; }
+  .wrap { width:100%; max-width:460px; display:flex; flex-direction:column; gap:14px; }
+  .kicker { color:var(--blue); font-weight:800; letter-spacing:.08em; font-size:13px; text-transform:uppercase; }
+  h1 { font-family:"Archivo Black", Arial, sans-serif; font-size:34px; line-height:1; margin:4px 0 0; letter-spacing:-.01em; }
+  .sub { color:var(--muted); font-size:15px; line-height:1.35; margin:0; }
+  label { font-weight:800; font-size:14px; }
+  input[type=text] { width:100%; font:inherit; font-size:17px; padding:12px 14px; border-radius:10px; border:2px solid #b4b5bb; background:#fff; color:var(--ink); outline:none; }
+  input[type=text]:focus { border-color:var(--blue); }
+  .pad { position:relative; width:100%; aspect-ratio:1; border-radius:14px; overflow:hidden; background:#0d3f7c url("vinyle-vierge.webp") 18% 30% / 260% no-repeat; touch-action:none; }
+  .pad canvas { position:absolute; inset:0; width:100%; height:100%; filter: drop-shadow(0 0 4px rgba(255,255,255,.35)); }
+  .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.8); text-shadow:0 1px 4px rgba(0,0,0,.6); font-weight:600; font-size:15px; pointer-events:none; text-align:center; padding:20px; }
+  .tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .swatch { width:34px; height:34px; border-radius:50%; border:3px solid transparent; cursor:pointer; box-shadow:0 0 0 2px #fff inset; }
+  .swatch.on { border-color:var(--ink); }
+  .size { min-width:38px; height:34px; border-radius:17px; border:2px solid #b4b5bb; background:#fff; font-weight:800; font-size:14px; color:var(--ink); }
+  .size.on { border-color:var(--ink); }
+  .spacer { flex:1; }
+  .ghost { background:none; border:none; font:inherit; font-weight:800; color:var(--muted); font-size:14px; padding:8px 6px; }
+  .send { width:100%; font:inherit; font-family:"Archivo Black", Arial, sans-serif; font-size:19px; padding:16px; border-radius:12px; border:none; background:var(--blue); color:#fff; letter-spacing:.02em; }
+  .send:disabled { opacity:.5; }
+  .err { color:#b3261e; font-weight:700; font-size:14px; min-height:18px; margin:0; }
+  .done { display:none; text-align:center; padding:40px 6px; }
+  .done .disc { width:150px; height:150px; margin:0 auto 22px; border-radius:50%; background:
+      radial-gradient(circle, #000 0 4%, #2e6fb5 4% 30%, transparent 30%),
+      repeating-radial-gradient(circle, #0b1626 0 2px, #13243c 2px 4px); animation:spin 3s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .foot { color:var(--muted); font-size:12px; text-align:center; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="form">
+  <div>
+    <div class="kicker">UGLY CLUB · Release party</div>
+    <h1>Signe le vinyle</h1>
+  </div>
+  <p class="sub">Ton prénom, une signature ou un petit dessin : il apparaîtra sur le vinyle géant qui tourne au mur.</p>
+
+  <div>
+    <label for="name">Ton prénom</label>
+    <input id="name" type="text" maxlength="20" autocomplete="given-name" placeholder="Ex. Léa">
+  </div>
+
+  <div class="pad" id="pad">
+    <canvas id="cv"></canvas>
+    <div class="hint" id="hint">Dessine ici avec ton doigt</div>
+  </div>
+
+  <div class="tools" id="tools">
+    <button class="swatch on" data-c="#eaff00" style="background:#eaff00" aria-label="Jaune fluo"></button>
+    <button class="swatch" data-c="#ff2bd6" style="background:#ff2bd6" aria-label="Rose fluo"></button>
+    <button class="swatch" data-c="#39ff6a" style="background:#39ff6a" aria-label="Vert fluo"></button>
+    <button class="swatch" data-c="#22f3ff" style="background:#22f3ff" aria-label="Cyan fluo"></button>
+    <button class="swatch" data-c="#ffffff" style="background:#ffffff" aria-label="Blanc"></button>
+    <button class="size on" data-w="7">Fin</button>
+    <button class="size" data-w="16">Gros</button>
+    <span class="spacer"></span>
+    <button class="ghost" id="undo">Annuler</button>
+    <button class="ghost" id="clear">Effacer</button>
+  </div>
+
+  <p class="err" id="err"></p>
+  <button class="send" id="send">Envoyer sur le vinyle</button>
+  <div class="foot">Chaque message est relu avant d'apparaître.</div>
+</div>
+
+<div class="wrap done" id="done">
+  <div class="disc"></div>
+  <h1>Merci !</h1>
+  <p class="sub" style="margin-top:12px">Ton dessin est en route. Regarde le vinyle au mur : il va bientôt apparaître.</p>
+  <p style="margin-top:28px"><button class="send" id="again">Faire un autre dessin</button></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  const cv = document.getElementById("cv");
+  const pad = document.getElementById("pad");
+  const hint = document.getElementById("hint");
+  const ctx = cv.getContext("2d");
+  const RES = 720;
+  cv.width = cv.height = RES;
+  let color = "#eaff00", width = 7;
+  let strokes = [];  // [{color,width,pts:[[x,y]...]}]
+  let current = null;
+
+  function redraw() {
+    ctx.clearRect(0, 0, RES, RES);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const s of strokes) drawStroke(s);
+    hint.style.display = strokes.length ? "none" : "flex";
+  }
+  function drawStroke(s) {
+    ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = s.width * (RES / 360);
+    const p = s.pts;
+    if (p.length === 1) { ctx.beginPath(); ctx.arc(p[0][0], p[0][1], ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); return; }
+    ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]);
+    for (let i = 1; i < p.length - 1; i++) {
+      const mx = (p[i][0] + p[i + 1][0]) / 2, my = (p[i][1] + p[i + 1][1]) / 2;
+      ctx.quadraticCurveTo(p[i][0], p[i][1], mx, my);
+    }
+    const l = p[p.length - 1]; ctx.lineTo(l[0], l[1]); ctx.stroke();
+  }
+  function pos(e) {
+    const r = cv.getBoundingClientRect();
+    return [ (e.clientX - r.left) / r.width * RES, (e.clientY - r.top) / r.height * RES ];
+  }
+  pad.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); pad.setPointerCapture(e.pointerId);
+    current = { color, width, pts: [pos(e)] }; strokes.push(current); redraw();
+  });
+  pad.addEventListener("pointermove", (e) => {
+    if (!current) return; e.preventDefault();
+    current.pts.push(pos(e)); redraw();
+  });
+  const end = () => { current = null; };
+  pad.addEventListener("pointerup", end); pad.addEventListener("pointercancel", end);
+
+  document.querySelectorAll(".swatch").forEach((b) => b.onclick = () => {
+    document.querySelectorAll(".swatch").forEach((x) => x.classList.remove("on"));
+    b.classList.add("on"); color = b.dataset.c;
+  });
+  document.querySelectorAll(".size").forEach((b) => b.onclick = () => {
+    document.querySelectorAll(".size").forEach((x) => x.classList.remove("on"));
+    b.classList.add("on"); width = +b.dataset.w;
+  });
+  document.getElementById("undo").onclick = () => { strokes.pop(); redraw(); };
+  document.getElementById("clear").onclick = () => { strokes = []; redraw(); };
+
+  const err = document.getElementById("err");
+  const send = document.getElementById("send");
+  const nameInput = document.getElementById("name");
+
+  // Recadre sur ce qui a été dessiné, pour que chaque dessin remplisse sa place sur le vinyle.
+  function exportPng() {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, wmax = 0;
+    for (const s of strokes) {
+      wmax = Math.max(wmax, s.width * (RES / 360));
+      for (const [x, y] of s.pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    }
+    const m = wmax / 2 + 4;
+    x0 -= m; y0 -= m; x1 += m; y1 += m;
+    const side = Math.max(x1 - x0, y1 - y0, RES * 0.18) * 1.08;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const out = document.createElement("canvas");
+    out.width = out.height = 320;
+    out.getContext("2d").drawImage(cv, cx - side / 2, cy - side / 2, side, side, 0, 0, 320, 320);
+    return out.toDataURL("image/png");
+  }
+
+  send.onclick = async () => {
+    err.textContent = "";
+    const name = nameInput.value.trim().slice(0, 20);
+    if (!strokes.length) { err.textContent = "Fais au moins une signature ou un petit dessin."; return; }
+    let sent = 0;
+    try { sent = +localStorage.getItem("ugly_sent") || 0; } catch (e) {}
+    if (sent >= 5) { err.textContent = "Tu as déjà envoyé 5 dessins, merci !"; return; }
+    send.disabled = true; send.textContent = "Envoi…";
+    try {
+      const { error } = await window.uglyDb.from("vinyl_signatures").insert({ name, drawing: exportPng() });
+      if (error) throw error;
+      try { localStorage.setItem("ugly_sent", String(sent + 1)); } catch (e) {}
+      document.getElementById("form").style.display = "none";
+      document.getElementById("done").style.display = "flex";
+    } catch (e) {
+      console.error(e);
+      err.textContent = "Oups, l'envoi n'a pas marché. Vérifie ta connexion et réessaie.";
+    } finally {
+      send.disabled = false; send.textContent = "Envoyer sur le vinyle";
+    }
+  };
+
+  document.getElementById("again").onclick = () => {
+    strokes = []; redraw();
+    document.getElementById("done").style.display = "none";
+    document.getElementById("form").style.display = "flex";
+  };
+
+  redraw();
+})();
+</script>
+</body>
+</html>
