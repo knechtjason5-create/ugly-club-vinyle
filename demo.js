@@ -98,14 +98,18 @@
     return cache.get(i);
   }
 
-  // Démo vivante : 40 dessins d'emblée, puis un nouveau toutes les 4 s, jusqu'à 120.
-  const START = 40, MAX = 120, EVERY = 4000;
+  // Démo vivante : les dessins arrivent un par un, comme de vrais invités.
+  // ~1 toutes les 1,5 s pendant 45 s (30 dessins), puis 1 toutes les 4 s, jusqu'à 120.
+  const FAST = 1500, FAST_N = 30, SLOW = 4000, MAX = 120;
   let startedAt = null;
   window.uglyDemo = {
     list(active) {
       if (!active) { startedAt = null; return []; }
       if (startedAt === null) startedAt = performance.now();
-      const n = Math.min(MAX, START + Math.floor((performance.now() - startedAt) / EVERY));
+      const t = performance.now() - startedAt;
+      const fastEnd = FAST * FAST_N;
+      let n = t < fastEnd ? 1 + Math.floor(t / FAST) : FAST_N + Math.floor((t - fastEnd) / SLOW);
+      n = Math.min(MAX, n);
       const out = [];
       for (let i = 0; i < n; i++) out.push(item(i));
       return out;

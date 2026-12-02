@@ -282,9 +282,9 @@
 <div id="toast"><span id="toastTxt"></span><button id="toastBtn" class="hidden">Annuler</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="api.js?v=20261202d"></script>
-<script src="vinyl.js?v=20261202d"></script>
-<script src="demo.js?v=20261202d"></script>
+<script src="api.js?v=20261202e"></script>
+<script src="vinyl.js?v=20261202e"></script>
+<script src="demo.js?v=20261202e"></script>
 <script>
 (function () {
   const db = window.uglyDb;
@@ -651,6 +651,7 @@
       refresh();
       setInterval(refresh, 3000);
       setInterval(loadSettings, 10000);
+      setInterval(() => { if (vinyl && settings.demo && tab === "vinyl") render(); }, 700);
       setInterval(() => { if (Date.now() - lastOk > 12000) { online = false; renderStatus(); } }, 4000);
       return true;
     } catch (e) { return false; }
