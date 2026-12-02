@@ -47,14 +47,15 @@
 <div id="qr"><img src="qr.png" alt="QR code pour signer le vinyle"><b>SIGNE LE VINYLE</b><small>Scanne et dessine</small></div>
 <div id="bar">
   <button id="fs">Plein écran</button>
+  <button id="viewToggle">Vue salle</button>
   <button id="slower">− lent</button>
   <button id="faster">+ rapide</button>
   <span id="info">Chargement…</span>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="api.js?v=20261202c"></script>
-<script src="vinyl.js?v=20261202c"></script>
-<script src="demo.js?v=20261202c"></script>
+<script src="api.js?v=20261202d"></script>
+<script src="vinyl.js?v=20261202d"></script>
+<script src="demo.js?v=20261202d"></script>
 <script>
 (function () {
   const params = new URLSearchParams(location.search);
@@ -71,13 +72,22 @@
   const salleImg = new Image();
   salleImg.src = "salle-supersonic.jpg";
   const SALLE = { img: salleImg, cx: 1245, cy: 408, r: 214 };
-  const forced = params.get("mode"); // ?mode=salle ou ?mode=vinyle pour forcer
+  let forced = params.get("mode"); // ?mode=salle ou ?mode=vinyle pour forcer
   let mode = null;
+  const viewBtn = document.getElementById("viewToggle");
   function applyMode(m) {
+    viewBtn.textContent = m === "salle" ? "Vue vinyle" : "Vue salle";
     if (m === mode) return;
     mode = m;
     vinyl.setScene(m === "salle" ? SALLE : null);
   }
+  // Bascule salle / vinyle sur CET écran (gardée dans l'adresse, prioritaire sur la modération)
+  viewBtn.onclick = () => {
+    forced = mode === "salle" ? "vinyle" : "salle";
+    applyMode(forced);
+    const u = new URL(location.href); u.searchParams.set("mode", forced);
+    history.replaceState(null, "", u);
+  };
   // Mode démo : ?demo=1 / ?demo=0 pour forcer, sinon réglage de l'onglet modérateur
   const forcedDemo = params.get("demo");
   let demo = forcedDemo === "1";

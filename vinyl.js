@@ -85,6 +85,7 @@
     resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = this.canvas.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return; // écran masqué : on garde la taille précédente
       this.canvas.width = Math.max(1, Math.round(rect.width * dpr));
       this.canvas.height = Math.max(1, Math.round(rect.height * dpr));
       const W = this.canvas.width, H = this.canvas.height;
@@ -230,6 +231,7 @@
         ctx.beginPath(); ctx.arc(this.cx, this.cy, R * 0.995, 0, TAU); ctx.fill();
         ctx.restore();
       }
+      if (!this.composite.width || !this.composite.height) return;
       ctx.translate(this.cx, this.cy);
       ctx.rotate(this.angle);
       ctx.drawImage(this.composite, -R, -R, R * 2, R * 2);
