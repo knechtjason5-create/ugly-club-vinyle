@@ -54,6 +54,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="api.js"></script>
 <script src="vinyl.js"></script>
+<script src="demo.js"></script>
 <script>
 (function () {
   const params = new URLSearchParams(location.search);
@@ -77,27 +78,39 @@
     mode = m;
     vinyl.setScene(m === "salle" ? SALLE : null);
   }
+  // Mode démo : ?demo=1 / ?demo=0 pour forcer, sinon réglage de l'onglet modérateur
+  const forcedDemo = params.get("demo");
+  let demo = forcedDemo === "1";
   async function refreshMode() {
-    if (forced === "salle" || forced === "vinyle") return applyMode(forced);
-    const { data, error } = await window.uglyDb.rpc("vinyl_display_mode");
-    if (!error && (data === "salle" || data === "vinyle")) applyMode(data);
+    const { data, error } = await window.uglyDb.rpc("vinyl_display_settings");
+    const set = !error && data ? data : {};
+    if (forced === "salle" || forced === "vinyle") applyMode(forced);
+    else if (set.mode === "salle" || set.mode === "vinyle") applyMode(set.mode);
+    if (forcedDemo === "1" || forcedDemo === "0") demo = forcedDemo === "1";
+    else if (set.demo === "on" || set.demo === "off") demo = set.demo === "on";
   }
 
   async function refresh() {
-    refreshMode();
-    const { data, error } = await window.uglyDb
+    await refreshMode();
+    let { data, error } = await window.uglyDb
       .from("vinyl_signatures").select("id,name,created_at")
       .eq("status", "approved").order("created_at", { ascending: true }).limit(400);
-    if (error) { info.textContent = "Connexion perdue, nouvel essai…"; return; }
+    if (error) {
+      info.textContent = "Connexion perdue, nouvel essai…";
+      if (!demo) return;
+      data = [];
+    }
     const missing = data.filter((s) => !window.uglyImages.has(s.id)).map((s) => s.id);
     for (let i = 0; i < missing.length; i += 25) {
       const chunk = missing.slice(i, i + 25);
       const res = await window.uglyDb.from("vinyl_signatures").select("id,drawing").in("id", chunk);
       if (!res.error) res.data.forEach((r) => window.loadDrawing(r.id, r.drawing));
     }
-    vinyl.setSignatures(data.filter((s) => window.uglyImages.has(s.id))
-      .map((s) => ({ id: s.id, name: s.name, img: window.uglyImages.get(s.id) })));
-    info.textContent = `${data.length} signature${data.length > 1 ? "s" : ""} sur le vinyle`;
+    const real = data.filter((s) => window.uglyImages.has(s.id))
+      .map((s) => ({ id: s.id, name: s.name, img: window.uglyImages.get(s.id) }));
+    const fake = window.uglyDemo.list(demo);
+    vinyl.setSignatures(fake.concat(real));
+    info.textContent = `${data.length} signature${data.length > 1 ? "s" : ""} sur le vinyle` + (demo ? ` · mode démo (+${fake.length} fictives)` : "");
   }
 
   refresh();
