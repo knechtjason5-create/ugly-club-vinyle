@@ -218,6 +218,7 @@
     <!-- Aperçu -->
     <section data-view="vinyl" class="hidden">
       <div class="head"><h2>Aperçu en direct</h2><span class="count" id="vinylInfo"></span></div>
+      <div class="seg previewSeg" id="segDisplay2" style="margin-bottom:10px"><button data-v="vinyle">Vinyle seul</button><button data-v="salle">Salle Supersonic</button></div>
       <div class="stage" id="stage"><canvas id="cv"></canvas></div>
       <div class="row">
         <a class="btn primary" href="vinyle.html" target="_blank" rel="noopener">Ouvrir la projection</a>
@@ -282,9 +283,9 @@
 <div id="toast"><span id="toastTxt"></span><button id="toastBtn" class="hidden">Annuler</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="api.js?v=20261202e"></script>
-<script src="vinyl.js?v=20261202e"></script>
-<script src="demo.js?v=20261202e"></script>
+<script src="api.js?v=20261202f"></script>
+<script src="vinyl.js?v=20261202f"></script>
+<script src="demo.js?v=20261202f"></script>
 <script>
 (function () {
   const db = window.uglyDb;
@@ -442,6 +443,7 @@
       b.classList.toggle(cls, b.dataset.v === val && (val === "on"));
     });
     mark("segDisplay", settings.display, "x");
+    mark("segDisplay2", settings.display, "x");
     mark("segDemo", settings.demo ? "on" : "off", "info");
     mark("segAccept", settings.auto ? "on" : "off", "go");
     $("stripAuto").classList.toggle("hidden", !settings.auto);
@@ -593,7 +595,7 @@
     if (await modal({ title: `Valider ${ids.length} dessins ?`, text: "Ils apparaîtront tous sur le vinyle. Tu pourras annuler juste après.", confirmLabel: "Tout valider" }))
       setStatus(ids, "approved", `${ids.length} dessins validés`);
   };
-  document.querySelectorAll("#segDisplay button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("#segDisplay button, #segDisplay2 button").forEach((b) => b.onclick = () => {
     if (b.dataset.v !== settings.display) setSetting("display_mode", b.dataset.v, () => { settings.display = b.dataset.v; });
   });
   document.querySelectorAll("#segDemo button").forEach((b) => b.onclick = () => {
