@@ -56,6 +56,8 @@
 
   /* Réglages : toujours ouverts sur ordinateur, repliables sur téléphone */
   .settings { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  .danger { background:transparent; color:#ff8a80; border:2px solid #bb3030; border-radius:10px; padding:7px 14px; font-weight:800; font-size:14px; }
+  .danger:disabled { opacity:.5; }
   .settings > summary { display:none; }
   main { padding:20px 24px 60px; }
   .bar { display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
@@ -97,6 +99,7 @@
     .seg button { flex:1; padding:10px 6px; font-size:14px; }
     .sw { font-size:12px; }
     .settings a { display:block; text-align:center; margin-top:10px; padding:11px 14px; }
+    .danger { display:block; width:100%; margin-top:8px; padding:11px 14px; }
     main { padding:12px 12px calc(40px + env(safe-area-inset-bottom)); }
     .autonote { font-size:13px; padding:8px 12px; margin-bottom:10px; }
     .bar { gap:8px; margin-bottom:10px; }
@@ -164,6 +167,7 @@
       <label class="sw off" title="Indisponible pour l'instant"><input type="checkbox" disabled><span class="track"></span>Vérification IA <em>· indisponible pour l'instant</em></label>
     </div>
     <a href="vinyle.html" target="_blank" rel="noopener">Ouvrir l'écran de projection</a>
+    <button type="button" class="danger" id="clearAll">Effacer tous les dessins</button>
     </details>
   </header>
 
@@ -191,9 +195,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="api.js?v=20261202b"></script>
-<script src="vinyl.js?v=20261202b"></script>
-<script src="demo.js?v=20261202b"></script>
+<script src="api.js?v=20261202c"></script>
+<script src="vinyl.js?v=20261202c"></script>
+<script src="demo.js?v=20261202c"></script>
 <script>
 (function () {
   const db = window.uglyDb;
@@ -421,6 +425,24 @@
       autoMode = want; showMode(); refresh();
     } catch (e) { alert("Réglage impossible : " + (e.message || e)); }
   });
+
+  document.getElementById("clearAll").onclick = async (ev) => {
+    const btn = ev.currentTarget;
+    const n = rows.length;
+    if (!confirm(`Effacer définitivement TOUS les dessins (${n}) : en attente, sur le vinyle et refusés ?\nLe vinyle redeviendra vierge. Action irréversible.`)) return;
+    const typed = prompt("Pour confirmer, tape EFFACER");
+    if ((typed || "").trim().toUpperCase() !== "EFFACER") { alert("Rien n'a été effacé."); return; }
+    btn.disabled = true;
+    try {
+      const deleted = await rpc("vinyl_mod_clear_all");
+      rows = [];
+      window.uglyImages.clear();
+      render();
+      alert(`${deleted} dessin${deleted > 1 ? "s" : ""} effacé${deleted > 1 ? "s" : ""}. Le vinyle est vierge.`);
+      refresh();
+    } catch (e) { alert("Effacement impossible : " + (e.message || e)); }
+    btn.disabled = false;
+  };
 
   const settingsEl = document.getElementById("settings");
   const phone = window.matchMedia("(max-width: 760px)");
